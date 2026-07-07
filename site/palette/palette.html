@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Color Palette Generator — WCAG Contrast Lab</title>
+    <meta
+      name="description"
+      content="Dependency-free WCAG contrast palette generator: contrast matrix, combinations, and shareable palettes."
+    />
+    <link rel="stylesheet" href="palette.css" />
+  </head>
+  <body>
+    <a class="home-link" href="../index.html" aria-label="Back to home">
+      ↩ HOME
+    </a>
+
+    <main class="app-shell">
+      <aside class="control-panel" aria-label="Palette controls">
+        <div class="brand-block">
+          <p class="kicker">WCAG CONTRAST LAB</p>
+          <h1>Colorable</h1>
+        </div>
+
+        <label class="field">
+          <span>Preset</span>
+          <select id="presetSelect" aria-label="Load a preset palette">
+            <option value="">— load preset —</option>
+            <option value="orange">Orange / paper</option>
+            <option value="paper">Paper / ink</option>
+            <option value="mist">Mist / orange</option>
+            <option value="lime">Black / lime</option>
+            <option value="charcoal">Charcoal / mist</option>
+            <option value="olive">Olive console</option>
+            <option value="acid">Acid green</option>
+            <option value="lavender">Lavender label</option>
+            <option value="classic">Colorable classic</option>
+          </select>
+        </label>
+
+        <div class="block" aria-label="Swatch editor">
+          <div class="block-head">
+            <p class="section-label">Swatches</p>
+            <button id="addSwatchBtn" class="mini-button" type="button">
+              + Add
+            </button>
+          </div>
+          <div id="swatchList" class="swatch-list"></div>
+        </div>
+
+        <div class="block" aria-label="Threshold filter">
+          <p class="section-label">Min ratio threshold</p>
+          <div class="threshold-row">
+            <input
+              id="thresholdRange"
+              type="range"
+              min="1"
+              max="21"
+              step="0.1"
+              value="1"
+              aria-label="Minimum contrast ratio (slider)"
+            />
+            <input
+              id="thresholdNum"
+              type="number"
+              min="1"
+              max="21"
+              step="0.1"
+              value="1.0"
+              aria-label="Minimum contrast ratio (number)"
+            />
+          </div>
+          <div class="filter-buttons" role="group" aria-label="Quick filters">
+            <button
+              class="mini-button"
+              type="button"
+              data-threshold="1"
+              aria-pressed="true"
+            >
+              All
+            </button>
+            <button
+              class="mini-button"
+              type="button"
+              data-threshold="4.5"
+              aria-pressed="false"
+            >
+              AA
+            </button>
+            <button
+              class="mini-button"
+              type="button"
+              data-threshold="7"
+              aria-pressed="false"
+            >
+              AAA
+            </button>
+          </div>
+        </div>
+
+        <div class="block" aria-label="Palette import and export">
+          <p class="section-label">Palette I/O</p>
+          <div class="io-actions">
+            <button id="copyJsonBtn" class="mini-button" type="button">
+              Copy JSON
+            </button>
+            <button id="downloadJsonBtn" class="mini-button" type="button">
+              Download
+            </button>
+            <button id="importJsonBtn" class="mini-button" type="button">
+              Import
+            </button>
+            <button id="shareBtn" class="mini-button" type="button">
+              Copy link
+            </button>
+          </div>
+        </div>
+
+        <div class="readout" aria-live="polite">
+          <div>
+            <span>SWATCHES</span>
+            <strong id="readoutCount">0</strong>
+          </div>
+          <div>
+            <span>PAIRS</span>
+            <strong id="readoutPairs">0</strong>
+          </div>
+        </div>
+      </aside>
+
+      <section class="preview-panel" aria-label="Contrast analysis">
+        <div class="topbar">
+          <div class="status-strip">WCAG 2.x / SRGB LUMINANCE</div>
+          <div class="build-pill">CONTRAST</div>
+        </div>
+
+        <div class="preview-scroll">
+          <section class="view-block" aria-labelledby="matrixTitle">
+            <div class="view-head">
+              <h2 class="view-title" id="matrixTitle">Contrast Matrix</h2>
+              <div class="legend" aria-label="Conformance legend">
+                <span class="legend-item">
+                  <span class="legend-dot tier-aaa"></span>AAA ≥ 7
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot tier-aa"></span>AA ≥ 4.5
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot tier-large"></span>AA Large ≥ 3
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot tier-fail"></span>Fail &lt; 3
+                </span>
+              </div>
+            </div>
+            <p class="view-sub">
+              Rows = foreground · Columns = background · each cell previews the
+              real pairing.
+            </p>
+            <div id="matrixWrap" class="matrix-wrap"></div>
+          </section>
+
+          <section class="view-block" aria-labelledby="combosTitle">
+            <div class="view-head">
+              <h2 class="view-title" id="combosTitle">Combinations</h2>
+              <span class="view-sub" id="combosSub"></span>
+            </div>
+            <div id="combosWrap"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div class="import-modal" id="importModal" hidden>
+      <div
+        class="import-modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="importTitle"
+      >
+        <p class="section-label" id="importTitle">Import palette JSON</p>
+        <textarea
+          id="importText"
+          spellcheck="false"
+          aria-label="Palette JSON"
+          placeholder='[{"name":"bg","hex":"#ec6c38"}, ...]'
+        ></textarea>
+        <p class="import-hint">
+          Accepts an array of {name, hex}, an array of hex strings, or a
+          {name: hex} object. Replaces the current palette.
+        </p>
+        <div class="import-modal-actions">
+          <button id="importCancel" class="button" type="button">Cancel</button>
+          <button id="importSubmit" class="button import-submit" type="button">
+            Import
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="contrast.js"></script>
+    <script src="palette.js"></script>
+  </body>
+</html>

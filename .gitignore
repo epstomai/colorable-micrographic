@@ -1,0 +1,36 @@
+# --- Not part of the deploy: source binary + extraction workspace ---
+# The Micrographic macOS app image and the recon/extraction scratch dir are
+# how site/micrographic/ was produced; they are large and don't belong in Git.
+Micrographic_1.0.0_aarch64.dmg
+*.dmg
+extracted/
+
+# --- Orchestration / build logs ---
+t1-grok-output.log
+t2-grok-output.log
+t4-grok-output.log
+*.log
+
+# --- Unrelated MCP tool-schema cache written into the workspace at runtime ---
+mcps/
+
+# --- Node (none committed today, but keep the repo clean going forward) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Vercel ---
+.vercel/
+
+# --- Local editor / OS cruft ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/
+
+# --- Claude Code local machine settings (keep launch.json shared) ---
+.claude/settings.local.json

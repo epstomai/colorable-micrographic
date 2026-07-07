@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Micrographic Generator</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <style>
+      .home-link {
+        position: fixed;
+        top: 8px;
+        left: 10px;
+        z-index: 9999;
+        padding: 4px 8px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-decoration: none;
+        color: #151515;
+        background: rgba(241, 238, 231, 0.82);
+        border: 1px solid #bcb8ac;
+        border-radius: 3px;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      }
+      .home-link:hover {
+        background: rgba(241, 238, 231, 0.95);
+      }
+    </style>
+    <a class="home-link" href="../index.html">↩ HOME</a>
+    <main class="app-shell">
+      <aside class="control-panel" aria-label="Generator controls">
+        <div class="brand-block">
+          <p class="kicker">HTML SVG LAB</p>
+          <h1>Micrographic</h1>
+        </div>
+
+        <div class="control-group primary-actions" aria-label="Primary actions">
+          <button class="button button-primary" id="luckyButton" type="button" title="Lucky">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+              <circle cx="9" cy="9" r="1.15"></circle>
+              <circle cx="15" cy="9" r="1.15"></circle>
+              <circle cx="9" cy="15" r="1.15"></circle>
+              <circle cx="15" cy="15" r="1.15"></circle>
+            </svg>
+            <span>Lucky</span>
+          </button>
+          <button class="icon-button" id="exportSvgButton" type="button" title="Export SVG" aria-label="Export SVG">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+          </button>
+          <button class="icon-button" id="exportPngButton" type="button" title="Export PNG" aria-label="Export PNG">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 4h14v16H5z"></path>
+              <path d="m8 15 2.5-3 2 2.4 1.4-1.8L17 16"></path>
+              <circle cx="9" cy="8" r="1.25"></circle>
+            </svg>
+          </button>
+        </div>
+
+        <label class="field">
+          <span>Seed</span>
+          <input id="seedInput" spellcheck="false" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span>Mode</span>
+          <select id="modeSelect">
+            <option value="auto">Lucky mix</option>
+            <option value="board">Systems board</option>
+            <option value="card">Label card</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Palette</span>
+          <select id="paletteSelect">
+            <option value="auto">Lucky palette</option>
+            <option value="orange">Orange / paper</option>
+            <option value="paper">Paper / ink</option>
+            <option value="mist">Mist / orange</option>
+            <option value="lime">Black / lime</option>
+            <option value="charcoal">Charcoal / mist</option>
+            <option value="olive">Olive console</option>
+            <option value="acid">Acid green</option>
+            <option value="lavender">Lavender label</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Density</span>
+          <input id="densityInput" type="range" min="1" max="10" value="7" />
+        </label>
+
+        <label class="field">
+          <span>Line drift</span>
+          <input id="jitterInput" type="range" min="0" max="10" value="1" />
+        </label>
+
+        <label class="field">
+          <span>Print wear</span>
+          <input id="wearInput" type="range" min="0" max="10" value="3" />
+        </label>
+
+        <label class="field">
+          <span>Ink bite</span>
+          <input id="biteInput" type="range" min="0" max="10" value="2" />
+        </label>
+
+        <label class="field">
+          <span>Ink blur</span>
+          <input id="blurInput" type="range" min="0" max="10" value="0" />
+        </label>
+
+        <label class="field">
+          <span>PNG size</span>
+          <select id="sizeSelect">
+            <option value="1080">1080</option>
+            <option value="1620">1620</option>
+            <option value="2160">2160</option>
+            <option value="3240">3240</option>
+          </select>
+        </label>
+
+        <label class="toggle-row">
+          <input id="textureInput" type="checkbox" checked />
+          <span>Texture</span>
+        </label>
+
+        <div class="custom-block">
+          <p class="section-label">Custom text</p>
+          <label class="field">
+            <span>Hero</span>
+            <input id="heroInput" spellcheck="false" autocomplete="off" maxlength="24" placeholder="AUTO" />
+          </label>
+          <div class="token-grid" aria-label="Custom tokens">
+            <input id="token1Input" spellcheck="false" autocomplete="off" maxlength="16" placeholder="TOKEN 1" aria-label="Token 1" />
+            <input id="token2Input" spellcheck="false" autocomplete="off" maxlength="16" placeholder="TOKEN 2" aria-label="Token 2" />
+            <input id="token3Input" spellcheck="false" autocomplete="off" maxlength="16" placeholder="TOKEN 3" aria-label="Token 3" />
+          </div>
+        </div>
+
+        <div class="library-block" id="libraryBlock" hidden>
+          <p class="section-label">Design library</p>
+          <label class="field">
+            <span>Design name</span>
+            <input id="designNameInput" spellcheck="false" autocomplete="off" maxlength="60" placeholder="SEED NAME" />
+          </label>
+          <div class="control-group library-actions" aria-label="Design library actions">
+            <button id="saveDesignButton" type="button">Save</button>
+            <button id="copyYamlButton" type="button">Copy</button>
+            <button id="importYamlButton" type="button">Import</button>
+            <button id="libraryButton" type="button">Library</button>
+          </div>
+        </div>
+
+        <div class="readout" aria-live="polite">
+          <div>
+            <span>MODE</span>
+            <strong id="readoutMode">AUTO</strong>
+          </div>
+          <div>
+            <span>ID</span>
+            <strong id="readoutId">0000</strong>
+          </div>
+        </div>
+      </aside>
+
+      <section class="preview-panel" aria-label="Micrographic preview">
+        <div class="topbar">
+          <div class="status-strip" id="statusStrip">INPUT VERIFIED / OUTPUT OK</div>
+          <div class="build-pill" id="buildPill">BUILD 000</div>
+        </div>
+        <div class="preview-stage">
+          <div class="preview-frame" id="previewFrame">
+            <canvas id="previewCanvas" role="img" aria-label="Generated micrographic preview"></canvas>
+            <svg id="microGraphicSvg" class="source-svg" viewBox="0 0 1080 1080" aria-hidden="true"></svg>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="library-drawer" id="libraryDrawer" hidden>
+      <div class="library-drawer-head">
+        <div>
+          <p class="section-label">Saved designs</p>
+          <span class="library-folder" id="libraryFolder"></span>
+        </div>
+        <div class="library-drawer-buttons">
+          <button id="revealFolderButton" type="button">Reveal folder</button>
+          <button id="libraryClose" type="button">Close</button>
+        </div>
+      </div>
+      <div class="library-grid" id="libraryGrid"></div>
+    </div>
+
+    <div class="import-modal" id="importModal" hidden>
+      <div class="import-modal-panel">
+        <p class="section-label">Paste design YAML</p>
+        <textarea id="importText" spellcheck="false" placeholder="title: ..."></textarea>
+        <div class="import-modal-actions">
+          <button id="importCancel" type="button">Cancel</button>
+          <button id="importSubmit" type="button" class="import-submit">Import</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

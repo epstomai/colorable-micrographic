@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design + Color Lab</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --panel: #f1eee7;
+        --ink: #151515;
+        --muted: #65625a;
+        --rule: #bcb8ac;
+        --accent: #ee6c38;
+        --focus: #0a70ff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        background: #25282b;
+        font-family:
+          ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas,
+          "Liberation Mono", monospace;
+      }
+
+      .page {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 48px 24px 64px;
+      }
+
+      .hero {
+        margin-bottom: 40px;
+        padding-bottom: 28px;
+        border-bottom: 1px solid var(--ink);
+      }
+
+      .kicker {
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 6vw, 42px);
+        line-height: 1.05;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 24px;
+        text-decoration: none;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid #111;
+        border-radius: 4px;
+        transition: border-color 0.15s ease;
+      }
+
+      .card:hover {
+        border-color: var(--accent);
+      }
+
+      .card:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+
+      .card-label {
+        margin: 0;
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .card-copy {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .card-arrow {
+        margin-top: auto;
+        color: var(--accent);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      @media (max-width: 640px) {
+        .page {
+          padding: 32px 16px 48px;
+        }
+
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <p class="kicker">HTML SVG LAB</p>
+        <h1>Design + Color Lab</h1>
+      </header>
+
+      <nav class="cards" aria-label="Lab tools">
+        <a class="card" href="./micrographic/">
+          <p class="card-label">Generator</p>
+          <h2 class="card-title">Micrographic Design Generator</h2>
+          <p class="card-copy">Seeded industrial SVG poster generator.</p>
+          <span class="card-arrow">Open tool →</span>
+        </a>
+
+        <a class="card" href="./palette/">
+          <p class="card-label">Palette</p>
+          <h2 class="card-title">Color Palette Generator</h2>
+          <p class="card-copy">WCAG contrast palette tool.</p>
+          <span class="card-arrow">Open tool →</span>
+        </a>
+      </nav>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Color Palette Generator</title>
+    <script>
+      // Forward /palette/ to the app, preserving any ?colors= share query.
+      location.replace("palette.html" + location.search + location.hash);
+    </script>
+    <noscript>
+      <meta http-equiv="refresh" content="0; url=palette.html" />
+    </noscript>
+    <style>
+      body {
+        margin: 0;
+        color: #f4efe4;
+        background: #25282b;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      }
+      .fallback {
+        padding: 32px 24px;
+        font-size: 13px;
+        letter-spacing: 0.06em;
+      }
+      a {
+        color: #ee6c38;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="fallback">
+      Loading the Color Palette Generator…
+      <a href="palette.html">Open it here</a>.
+    </p>
+  </body>
+</html>
