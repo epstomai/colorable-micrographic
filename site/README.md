@@ -9,6 +9,14 @@ Zero-build static site hosting two tools:
 - **Color Palette Generator** (`/palette/`) — a dependency-free WCAG contrast tool
   (a port/expansion of jxnblk/colorable): live N×N contrast matrix, AA/AAA badges,
   hex + color-picker + HSL editing, presets, JSON import/export, shareable URLs.
+- **Colorable UI Palette Picker** (`/colorable/`) — a palette board for picking
+  component (control) color pairings, grown from a two-color base. Random ports
+  the colorable.jxnblk.com rule verbatim (uniform random base + hello-color
+  derived text); "+ Add color" extends the pair along hello-color's own ladder
+  (3 rotated hues, then interior base→text scale steps, then chained hello
+  derivations). Every ordered fg/bg pairing above the chosen WCAG level
+  (AA Large/AA/AAA/All) is a pickable tile with mock UI controls, Copy CSS, and
+  shareable `?colors=` URLs.
 
 Everything is plain HTML/CSS/JS. No framework, no build step, no network calls, no CDNs.
 
@@ -67,6 +75,10 @@ site/
     palette.css
     contrast.js       dependency-free WCAG engine (window.Contrast)
     index.html
+  colorable/          Colorable Contrast Demo (reuses ../palette/contrast.js)
+    index.html
+    colorable.js
+    colorable.css
 ```
 
 > Note: the parent repository also contains `Micrographic_1.0.0_aarch64.dmg` and an

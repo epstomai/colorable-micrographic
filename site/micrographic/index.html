@@ -80,6 +80,7 @@
           <span>Palette</span>
           <select id="paletteSelect">
             <option value="auto">Lucky palette</option>
+            <option value="generate">Generate (harmony)</option>
             <option value="orange">Orange / paper</option>
             <option value="paper">Paper / ink</option>
             <option value="mist">Mist / orange</option>
@@ -92,13 +93,29 @@
         </label>
 
         <label class="field">
+          <span>Harmony</span>
+          <select id="harmonySelect">
+            <option value="auto">Auto</option>
+            <option value="mono">Mono</option>
+            <option value="analogous">Analogous</option>
+            <option value="complement">Complement</option>
+            <option value="triad">Triad</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Colors</span>
+          <input id="colorCountInput" type="range" min="2" max="5" value="3" />
+        </label>
+
+        <label class="field">
           <span>Density</span>
           <input id="densityInput" type="range" min="1" max="10" value="7" />
         </label>
 
         <label class="field">
           <span>Line drift</span>
-          <input id="jitterInput" type="range" min="0" max="10" value="1" />
+          <input id="jitterInput" type="range" min="0" max="10" value="0" />
         </label>
 
         <label class="field">
@@ -108,7 +125,7 @@
 
         <label class="field">
           <span>Ink bite</span>
-          <input id="biteInput" type="range" min="0" max="10" value="2" />
+          <input id="biteInput" type="range" min="0" max="10" value="1" />
         </label>
 
         <label class="field">
@@ -168,6 +185,8 @@
             <strong id="readoutId">0000</strong>
           </div>
         </div>
+
+        <div class="palette-strip" id="paletteStrip" aria-label="Active palette"></div>
       </aside>
 
       <section class="preview-panel" aria-label="Micrographic preview">

@@ -23,6 +23,9 @@
   const seedInput = document.getElementById("seedInput");
   const modeSelect = document.getElementById("modeSelect");
   const paletteSelect = document.getElementById("paletteSelect");
+  const harmonySelect = document.getElementById("harmonySelect");
+  const colorCountInput = document.getElementById("colorCountInput");
+  const paletteStrip = document.getElementById("paletteStrip");
   const densityInput = document.getElementById("densityInput");
   const jitterInput = document.getElementById("jitterInput");
   const wearInput = document.getElementById("wearInput");
@@ -142,6 +145,217 @@
   function blurDeviation(value) {
     const s = Math.max(0, Number(value) || 0) / 10;
     return Math.round((0.75 + 1.25 * s) * 100) / 100;
+  }
+
+  // ---- color utilities (inlined WCAG 2.x math, ported from palette/contrast.js)
+  // Kept self-contained here — no cross-file dependency. Named to avoid the
+  // existing hex(rng, len) generator, e.g. rgbToHex / hslToHex.
+
+  function clampNum(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function channelToHex(n) {
+    const v = clampNum(Math.round(n), 0, 255).toString(16);
+    return v.length === 1 ? "0" + v : v;
+  }
+
+  // { r, g, b } (0..255) -> "#rrggbb".
+  function rgbToHex(rgb) {
+    return "#" + channelToHex(rgb.r) + channelToHex(rgb.g) + channelToHex(rgb.b);
+  }
+
+  // "#rgb" / "#rrggbb" (with or without leading #) -> { r, g, b }, or null.
+  function hexToRgb(input) {
+    let h = String(input).trim().replace(/^#/, "").toLowerCase();
+    if (/^[0-9a-f]{3}$/.test(h)) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (!/^[0-9a-f]{6}$/.test(h)) return null;
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16),
+    };
+  }
+
+  // { r, g, b } (0..255) -> { h: 0..360, s: 0..100, l: 0..100 }.
+  function rgbToHsl(rgb) {
+    const r = rgb.r / 255;
+    const g = rgb.g / 255;
+    const b = rgb.b / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+
+  function hueToRgb(p, q, t) {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  }
+
+  // { h: 0..360, s: 0..100, l: 0..100 } -> { r, g, b } (0..255).
+  function hslToRgb(hsl) {
+    const h = (((hsl.h % 360) + 360) % 360) / 360;
+    const s = clampNum(hsl.s, 0, 100) / 100;
+    const l = clampNum(hsl.l, 0, 100) / 100;
+    let r;
+    let g;
+    let b;
+    if (s === 0) {
+      r = g = b = l; // achromatic
+    } else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hueToRgb(p, q, h + 1 / 3);
+      g = hueToRgb(p, q, h);
+      b = hueToRgb(p, q, h - 1 / 3);
+    }
+    return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+  }
+
+  function hslToHex(h, s, l) {
+    return rgbToHex(hslToRgb({ h, s, l }));
+  }
+
+  // sRGB gamma expansion for one 0..255 channel (WCAG 2.x).
+  function linearizeChannel(channel) {
+    const s = channel / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  }
+
+  // WCAG relative luminance for an { r, g, b } color, range 0..1.
+  function relativeLuminance(rgb) {
+    return (
+      0.2126 * linearizeChannel(rgb.r) +
+      0.7152 * linearizeChannel(rgb.g) +
+      0.0722 * linearizeChannel(rgb.b)
+    );
+  }
+
+  // Full-precision contrast ratio between two hex colors (1..21), NaN if invalid.
+  function contrastRatio(hexA, hexB) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    if (!a || !b) return NaN;
+    const la = relativeLuminance(a);
+    const lb = relativeLuminance(b);
+    const lighter = Math.max(la, lb);
+    const darker = Math.min(la, lb);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  // Linear RGB-space blend a -> b by t in [0,1], returns "#rrggbb".
+  function mixHex(aHex, bHex, t) {
+    const a = hexToRgb(aHex);
+    const b = hexToRgb(bHex);
+    if (!a || !b) return aHex;
+    return rgbToHex({
+      r: a.r + (b.r - a.r) * t,
+      g: a.g + (b.g - a.g) * t,
+      b: a.b + (b.b - a.b) * t,
+    });
+  }
+
+  // ---- harmony palette generator ----------------------------------------------
+
+  const HARMONIES = ["mono", "analogous", "complement", "triad"];
+
+  // Push lightness along dir (+1 toward white, -1 toward black) at fixed hue/sat
+  // until the color meets `target` contrast against bg; clamps at the pole.
+  function solveForContrast(h, s, bgHex, target, dir, startL) {
+    let l = clampNum(startL, 0, 100);
+    let hex = hslToHex(h, s, l);
+    for (let i = 0; i < 100 && contrastRatio(hex, bgHex) < target; i += 1) {
+      const nextL = clampNum(l + dir * 2, 0, 100);
+      if (nextL === l) break; // hit the pole, cannot get any further
+      l = nextL;
+      hex = hslToHex(h, s, l);
+    }
+    return hex;
+  }
+
+  // Deterministic seed-driven palette with WCAG-guaranteed contrast and a
+  // color-harmony rule. Uses a DEDICATED rng stream so changing harmony or
+  // colorCount only recolors the art — it never touches the main composition rng.
+  // Same (seed, harmony, colorCount) always yields an identical palette.
+  function generatePalette(seed, harmony, colorCount) {
+    const rng = new Rng(`${seed}::palette:${harmony}:${colorCount}`);
+    const kind = harmony === "auto" ? rng.pick(HARMONIES) : harmony;
+    const count = clampNum(Math.round(Number(colorCount) || 3), 2, 5);
+
+    const h0 = rng.int(0, 359);
+    const lightBg = rng.chance(0.5); // light paper + dark ink, or the reverse
+
+    // bg: low-to-mid saturation, lightness by direction.
+    const bg = hslToHex(h0, rng.int(8, 34), lightBg ? rng.int(86, 95) : rng.int(6, 16));
+
+    // ink: same hue, pushed toward the opposite pole until >= 5.5:1.
+    const inkDir = lightBg ? -1 : 1;
+    const ink = solveForContrast(h0, rng.int(12, 55), bg, 5.5, inkDir, lightBg ? 24 : 82);
+
+    // accents: extra hues per harmony rule, each pushed to >= 4.5:1 vs bg so they
+    // stay legible as accent text/marks. Count = colorCount - 2.
+    const accentCount = clampNum(count - 2, 0, 3);
+    const accentDir = lightBg ? -1 : 1;
+    const accentStartL = lightBg ? 40 : 66;
+    const accents = [];
+    for (let i = 0; i < accentCount; i += 1) {
+      let ah;
+      let asat = rng.int(52, 92);
+      if (kind === "mono") {
+        ah = h0;
+        asat = rng.int(30, 70);
+      } else if (kind === "analogous") {
+        const step = rng.int(20, 40) * (i % 2 === 0 ? 1 : -1);
+        ah = h0 + step * (Math.floor(i / 2) + 1);
+      } else if (kind === "complement") {
+        ah = h0 + 180 + rng.int(-12, 12);
+      } else {
+        // triad
+        ah = h0 + (i === 0 ? 120 : 240) + rng.int(-10, 10);
+      }
+      accents.push(solveForContrast(ah, asat, bg, 4.5, accentDir, accentStartL));
+    }
+
+    // punch: first accent, or (at count=2) a fresh high-contrast off-hue color.
+    let punch;
+    if (accents.length) {
+      punch = accents[0];
+    } else {
+      const ph = kind === "complement" ? h0 + 180 : h0 + 150 + rng.int(-20, 20);
+      punch = solveForContrast(ph, rng.int(60, 92), bg, 4.5, accentDir, accentStartL);
+    }
+
+    // dim/faint: two mid-tones interpolated from ink toward bg (same semantics as
+    // the presets — secondary and low-emphasis tones).
+    const dim = mixHex(ink, bg, 0.45);
+    const faint = mixHex(ink, bg, 0.78);
+
+    const id = "gen-" + hashString(`${seed}:${kind}:${count}`).toString(16).slice(0, 4);
+    const name = `GEN · ${kind} · ${count}`;
+    return { id, name, bg, ink, dim, faint, punch, accents, harmony: kind, colorCount: count };
+  }
+
+  // Every palette exposes accents[]. Presets fall back to [punch] (empty when
+  // punch duplicates ink), so downstream code can uniformly read palette.accents.
+  function normalizePalette(palette) {
+    if (Array.isArray(palette.accents)) return palette;
+    const accents = palette.punch && palette.punch !== palette.ink ? [palette.punch] : [];
+    return { ...palette, accents };
   }
 
   function append(parent, name, attrs = {}, textContent = null) {
@@ -444,7 +658,9 @@
     const height = Math.round(size + 7);
     const bx = options.alignRight ? x - width : x;
     if (options.solid) {
-      append(parent, "rect", { x: round(bx), y: round(y), width, height, fill: palette.ink });
+      // options.fill lets callers tint a solid badge with an accent; bg text on
+      // an accent stays legible because accents are >= 4.5:1 against bg.
+      append(parent, "rect", { x: round(bx), y: round(y), width, height, fill: options.fill || palette.ink });
       text(parent, label, bx + width / 2, y + height - 4.5, size, { fill: palette.bg, weight: 700, anchor: "middle" });
     } else {
       append(parent, "rect", {
@@ -461,7 +677,11 @@
     const { palette } = ctx;
     let cursor = x;
     labels.forEach((label, index) => {
-      const { width } = badge(parent, label, cursor, y, ctx, { size: options.size || 8.5, solid: options.solid && index === 0 });
+      const { width } = badge(parent, label, cursor, y, ctx, {
+        size: options.size || 8.5,
+        solid: options.solid && index === 0,
+        fill: index === 0 ? options.accentFill || null : null,
+      });
       cursor += width;
       if (index < labels.length - 1) {
         text(parent, "/", cursor + 4, y + 11, 9, { palette });
@@ -696,9 +916,13 @@
       const py = y + height * (0.5 + wave * 0.28 + rng.float(-0.16, 0.16));
       points.push([round(px), round(Math.max(y + 4, Math.min(y + height - 4, py)))]);
     }
+    // occasional accent trace on the primary line; the second (faint) line and
+    // all axes/gridlines stay ink so the chart reads as one instrument.
+    const lineAccent = pickAccent(ctx); // always one draw
+    const useLineAccent = rng.chance(0.18) && palette.ink !== lineAccent;
     append(group, "path", {
       d: points.map((point, index) => `${index === 0 ? "M" : "L"}${point[0]} ${point[1]}`).join(" "),
-      stroke: options.stroke || palette.ink,
+      stroke: options.stroke || (useLineAccent ? lineAccent : palette.ink),
       "stroke-width": options.lineWidth || 1.35,
       fill: "none",
     });
@@ -763,14 +987,26 @@
     return size;
   }
 
+  // Pick one accent color for a small "punch" detail. Consumes EXACTLY one rng
+  // draw for ANY palette (empty accents fall back to punch), so changing
+  // colorCount only swaps which accent is used and never shifts the
+  // composition's draw sequence. Callers still gate usage with their own roll.
+  function pickAccent(ctx) {
+    const list = ctx.palette.accents;
+    const pool = list && list.length ? list : [ctx.palette.punch];
+    return ctx.rng.pick(pool);
+  }
+
   // ---- module composer (boards) -------------------------------------------
 
   function drawModule(parent, box, ctx, index) {
     const { rng, easter } = ctx;
-    // rare accent module: whole module rendered in punch ink
-    const accent = rng.chance(0.05) && ctx.palette.punch !== ctx.palette.ink;
+    // rare accent module: whole module recolored to a single accent hue. Body
+    // stays monochrome; only this occasional block picks up an accent.
+    const accentColor = pickAccent(ctx); // always exactly one draw
+    const accent = rng.chance(0.1) && ctx.palette.ink !== accentColor;
     const palette = accent
-      ? { ...ctx.palette, ink: ctx.palette.punch, dim: ctx.palette.punch, faint: ctx.palette.punch }
+      ? { ...ctx.palette, ink: accentColor, dim: accentColor, faint: accentColor }
       : ctx.palette;
     const mctx = { ...ctx, palette };
     const group = append(parent, "g", { "data-module": index });
@@ -802,7 +1038,18 @@
       if (hasGlyph) drawGlyph(group, rng.pick(glyphKinds), x0, y - 1, 12, mctx, { width: 1.05 });
       const showBadge = rng.chance(0.68) && w >= 130;
       text(group, makeSource(rng), x0 + glyphSpace, y + 9, 8.5, { palette, weight: 700, maxWidth: w - glyphSpace - (showBadge ? 62 : 0) });
-      if (showBadge) badge(group, makeBadge(rng), x0 + w, y - 2, mctx, { solid: rng.chance(0.45), alignRight: true, size: 7.5 });
+      if (showBadge) {
+        const badgeLabel = makeBadge(rng);
+        const solidBadge = rng.chance(0.45);
+        const badgeAccent = pickAccent(mctx); // always one draw, keeps composition stable
+        const useBadgeAccent = solidBadge && rng.chance(0.35) && mctx.palette.ink !== badgeAccent;
+        badge(group, badgeLabel, x0 + w, y - 2, mctx, {
+          solid: solidBadge,
+          alignRight: true,
+          size: 7.5,
+          fill: useBadgeAccent ? badgeAccent : null,
+        });
+      }
       y += 18;
       if (rng.chance(0.3)) {
         dashRule(group, x0, y, w, mctx, { opacity: 0.85 });
@@ -1265,7 +1512,8 @@
     const cw = bw - 124;
     let cy = by + 58;
 
-    const barFill = rng.chance(0.22) && palette.punch !== palette.ink ? palette.punch : null;
+    const barAccent = pickAccent(ctx); // always one draw
+    const barFill = rng.chance(0.3) && palette.ink !== barAccent ? barAccent : null;
     const rolledBar = makeBarTitle(rng);
     titleBar(parent, ctx.heroTitle?.value || rolledBar, cx, cy, cw, ctx, {
       height: 22,
@@ -1331,7 +1579,14 @@
     cy += 22;
     dashRule(parent, cx, cy, cw, ctx, { opacity: 0.9 });
     cy += 28;
-    pillChain(parent, [makeBadge(rng), makeBadge(rng), makeBadge(rng)], cx, cy - 12, ctx, { size: 9.5 });
+    const miniPills = [makeBadge(rng), makeBadge(rng), makeBadge(rng)];
+    const pillAccent = pickAccent(ctx); // always one draw
+    const pillSolid = rng.chance(0.55) && palette.ink !== pillAccent;
+    pillChain(parent, miniPills, cx, cy - 12, ctx, {
+      size: 9.5,
+      solid: pillSolid,
+      accentFill: pillSolid ? pillAccent : null,
+    });
     cy += 20;
     const rolledLine = makeDataLine(rng);
     text(parent, ctx.heroTitle?.value || rolledLine, cx, cy, 11.5, { palette });
@@ -1380,12 +1635,21 @@
 
   // Both always draw from the rng so switching between auto and a fixed
   // palette/mode recolors or reframes the same composition instead of re-rolling it.
-  function getPalette(rng, choice) {
+  function getPalette(rng, choice, settings) {
+    // Always consume exactly one draw so switching palettes only recolors the
+    // same composition instead of re-rolling it — this invariant must hold for
+    // every branch below, including "generate".
     const lucky = rng.pick(palettes);
-    if (choice !== "auto") {
-      return palettes.find((palette) => palette.id === choice) || palettes[0];
+    if (choice === "generate") {
+      const seed = (settings && settings.seed) || "seed";
+      const harmony = (settings && settings.harmony) || "auto";
+      const colorCount = (settings && settings.colorCount) || 3;
+      return generatePalette(seed, harmony, colorCount);
     }
-    return lucky;
+    if (choice !== "auto") {
+      return normalizePalette(palettes.find((palette) => palette.id === choice) || palettes[0]);
+    }
+    return normalizePalette(lucky);
   }
 
   function resolveMode(rng, choice) {
@@ -1398,6 +1662,9 @@
       seed: seedInput.value.trim(),
       mode: modeSelect.value,
       palette: paletteSelect.value,
+      // Optional-chained so this stays safe until the UI controls are added.
+      harmony: document.getElementById("harmonySelect")?.value || "auto",
+      colorCount: Number(document.getElementById("colorCountInput")?.value) || 3,
       density: Number(densityInput.value),
       drift: Number(jitterInput.value),
       wear: Number(wearInput.value),
@@ -1414,7 +1681,7 @@
   function renderGraphic(targetSvg, settings) {
     const seed = settings.seed || "seed";
     const rng = new Rng(seed);
-    const palette = getPalette(rng, settings.palette);
+    const palette = getPalette(rng, settings.palette, settings);
     const mode = resolveMode(rng, settings.mode);
     const density = settings.density;
     const jitter = settings.drift;
@@ -1452,7 +1719,7 @@
       if (useGrain) {
         append(filter, "feTurbulence", {
           type: "fractalNoise",
-          baseFrequency: "0.012 0.016",
+          baseFrequency: "0.03 0.038",
           numOctaves: 2,
           seed: (hashString(`${seed}::warp`) % 9998) + 1,
           result: "warp",
@@ -1460,7 +1727,7 @@
         append(filter, "feDisplacementMap", {
           in: last,
           in2: "warp",
-          scale: round(1.1 + jitter * 0.45),
+          scale: round(0.35 + jitter * 0.22),
           xChannelSelector: "R",
           yChannelSelector: "G",
           result: "warped",
@@ -1480,7 +1747,7 @@
         append(filter, "feDisplacementMap", {
           in: last,
           in2: "biteWarp",
-          scale: round((0.5 + 1.8 * s) * 100) / 100,
+          scale: round((0.2 + 0.7 * s) * 100) / 100,
           xChannelSelector: "R",
           yChannelSelector: "G",
           result: "bent",
@@ -1592,6 +1859,42 @@
     image.src = url;
   }
 
+  function renderPaletteStrip(palette) {
+    if (!paletteStrip) return;
+    paletteStrip.replaceChildren();
+    const nameEl = document.createElement("div");
+    nameEl.className = "palette-name";
+    nameEl.textContent = palette.name || palette.id || "palette";
+    paletteStrip.appendChild(nameEl);
+
+    const row = document.createElement("div");
+    row.className = "swatch-row";
+    const seen = new Set();
+    const entries = [];
+    const add = (label, hex) => {
+      if (!hex || seen.has(hex)) return;
+      seen.add(hex);
+      entries.push([label, hex]);
+    };
+    add("bg", palette.bg);
+    add("ink", palette.ink);
+    (palette.accents || []).forEach((hex, i) => add("a" + (i + 1), hex));
+    add("punch", palette.punch);
+    entries.forEach(([label, hex]) => {
+      const s = document.createElement("div");
+      s.className = "swatch";
+      const chip = document.createElement("i");
+      chip.style.background = hex;
+      const code = document.createElement("code");
+      code.textContent = hex;
+      s.title = label + " " + hex;
+      s.appendChild(chip);
+      s.appendChild(code);
+      row.appendChild(s);
+    });
+    paletteStrip.appendChild(row);
+  }
+
   function render() {
     if (!seedInput.value.trim()) seedInput.value = randomSeed();
     const settings = collectSettings();
@@ -1609,6 +1912,7 @@
       if (token) params.set(`t${i + 1}`, token);
     });
     history.replaceState(null, "", `#${params.toString()}`);
+    renderPaletteStrip(meta.palette);
     queuePreviewDraw();
   }
 
@@ -1914,7 +2218,7 @@
 
   function bind() {
     luckyButton.addEventListener("click", lucky);
-    [seedInput, modeSelect, paletteSelect, densityInput, jitterInput, wearInput, biteInput, blurInput, textureInput, heroInput, ...tokenInputs].forEach((control) => {
+    [seedInput, modeSelect, paletteSelect, harmonySelect, colorCountInput, densityInput, jitterInput, wearInput, biteInput, blurInput, textureInput, heroInput, ...tokenInputs].forEach((control) => {
       control.addEventListener("input", render);
       control.addEventListener("change", render);
     });

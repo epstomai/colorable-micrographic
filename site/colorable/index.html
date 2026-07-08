@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Colorable — UI Palette Picker</title>
+    <meta
+      name="description"
+      content="UI palette picker: Random makes a classic colorable.jxnblk.com pair (random base + hello-color text); grow it color by color along hello-color's hues/scale ladder and pick accessible pairings for components."
+    />
+
+    <link rel="stylesheet" href="colorable.css" />
+  </head>
+  <body>
+    <a class="home-link" href="../index.html" aria-label="Back to home">
+      ↩ HOME
+    </a>
+
+    <main class="app">
+      <header class="masthead">
+        <div>
+          <p class="kicker">COLORABLE</p>
+          <h1>UI Palette Picker</h1>
+          <p class="sub">
+            Random makes the classic colorable.jxnblk.com pair — random base +
+            hello-color derived text. Add color grows the palette from that
+            pair (hello's rotated hues, then scale steps), and every pairing
+            that clears WCAG is laid out for picking component colors.
+          </p>
+        </div>
+        <div class="toolbar" role="group" aria-label="Palette actions">
+          <button id="randomBtn" class="button button-accent" type="button">
+            🎲 Random
+          </button>
+          <button id="addBtn" class="button" type="button">+ Add color</button>
+          <button id="shareBtn" class="button" type="button">Copy link</button>
+        </div>
+      </header>
+
+      <section class="block" aria-label="Palette swatches">
+        <p class="section-label">Palette</p>
+        <div id="swatchList" class="swatch-list"></div>
+      </section>
+
+      <section class="block" aria-label="Selected pairing">
+        <p class="section-label">Selected pairing</p>
+        <div id="pairCard" class="pair-card">
+          <div class="pair-sample" id="pairSample">
+            <p class="pair-aa">
+              Aa <span id="pairRatio">0.00</span>
+              <span class="pair-level" id="pairLevel"></span>
+            </p>
+            <p class="pair-hexes" id="pairHexes"></p>
+            <div class="mock" id="mockRow">
+              <button class="mock-solid" id="mockSolid" type="button">
+                Primary
+              </button>
+              <button class="mock-outline" id="mockOutline" type="button">
+                Secondary
+              </button>
+              <span class="mock-tag" id="mockTag">TAG</span>
+              <span class="mock-field" id="mockField">Input text…</span>
+            </div>
+            <p class="mock-copy" id="mockCopy">
+              Body text sample — the quick brown fox jumps over the lazy dog,
+              14px regular.
+            </p>
+          </div>
+          <div class="pair-actions">
+            <button id="copyCssBtn" class="button" type="button">
+              Copy CSS
+            </button>
+            <button id="swapBtn" class="button" type="button">Swap</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" aria-label="Accessible combinations">
+        <div class="block-head">
+          <p class="section-label">Combinations</p>
+          <span class="combo-count" id="comboCount"></span>
+          <div class="filters" role="group" aria-label="Minimum level">
+            <button
+              class="mini-button"
+              type="button"
+              data-threshold="3"
+              aria-pressed="true"
+            >
+              AA Large 3+
+            </button>
+            <button
+              class="mini-button"
+              type="button"
+              data-threshold="4.5"
+              aria-pressed="false"
+            >
+              AA 4.5+
+            </button>
+            <button
+              class="mini-button"
+              type="button"
+              data-threshold="7"
+              aria-pressed="false"
+            >
+              AAA 7+
+            </button>
+            <button
+              class="mini-button"
+              type="button"
+              data-threshold="0"
+              aria-pressed="false"
+            >
+              All
+            </button>
+          </div>
+        </div>
+        <div id="combosGrid" class="combos-grid"></div>
+      </section>
+
+      <footer class="footer">
+        <a href="https://colorable.jxnblk.com/" rel="noopener">
+          Random rule: colorable.jxnblk.com
+        </a>
+        <a href="https://github.com/jxnblk/hello-color" rel="noopener">
+          hello-color
+        </a>
+        <a href="../palette/">Contrast matrix tool →</a>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="../palette/contrast.js"></script>
+    <script src="colorable.js"></script>
+  </body>
+</html>

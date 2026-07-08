@@ -4,8 +4,8 @@
     {
       "name": "site",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "4321", "--directory", "site"],
-      "port": 4321
+      "runtimeArgs": ["-m", "http.server", "4977", "--directory", "site"],
+      "port": 4977
     }
   ]
 }

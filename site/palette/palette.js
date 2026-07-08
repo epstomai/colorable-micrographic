@@ -93,6 +93,7 @@
   var els = {
     presetSelect: $("presetSelect"),
     addSwatchBtn: $("addSwatchBtn"),
+    randomBtn: $("randomBtn"),
     swatchList: $("swatchList"),
     thresholdRange: $("thresholdRange"),
     thresholdNum: $("thresholdNum"),
@@ -725,6 +726,49 @@
     toast("Loaded preset: " + key);
   }
 
+  // 生成一组和谐且含高对比配对的随机配色（返回 [{name, hex}]）。
+  function randomHarmonyPalette() {
+    var rand = Math.random;
+    var count = 4 + Math.floor(rand() * 3); // 4..6 个
+    var h0 = Math.floor(rand() * 360);
+    var harmonies = ["mono", "analogous", "complement", "triad"];
+    var harmony = harmonies[Math.floor(rand() * harmonies.length)];
+    var rows = [];
+    for (var i = 0; i < count; i++) {
+      // 明度从暗到亮线性铺开(约 12→92)，保证必然存在高对比配对
+      var t = count === 1 ? 0.5 : i / (count - 1);
+      var l = Math.round(12 + t * 80);
+      // 色相按 harmony 规则
+      var h;
+      if (harmony === "mono") {
+        h = h0;
+      } else if (harmony === "analogous") {
+        h = h0 + (i - (count - 1) / 2) * (18 + rand() * 16); // ±，逐层展开
+      } else if (harmony === "complement") {
+        h = h0 + (i % 2 === 0 ? 0 : 180);
+      } else { // triad
+        h = h0 + (i % 3) * 120;
+      }
+      h = ((Math.round(h) % 360) + 360) % 360;
+      // 饱和度中高，暗/亮两端略降更耐看
+      var edge = Math.min(t, 1 - t); // 0(端点)..0.5(中间)
+      var s = Math.round(48 + edge * 40 + rand() * 12); // ~48..~88
+      if (s > 92) s = 92;
+      var hex = C.rgbToHex(C.hslToRgb({ h: h, s: s, l: l }));
+      rows.push({ name: "c" + (i + 1), hex: hex });
+    }
+    return rows;
+  }
+
+  function applyRandomPalette() {
+    var rows = randomHarmonyPalette();
+    state.swatches = rows.map(function (r) {
+      return { id: ++uid, name: r.name, hex: C.normalizeHex(r.hex) || "#000000" };
+    });
+    renderAll();
+    toast("Random palette generated");
+  }
+
   function addSwatch() {
     var mid = { name: "c" + (state.swatches.length + 1), hex: "#7f7f7f" };
     state.swatches.push({ id: ++uid, name: mid.name, hex: mid.hex });
@@ -747,6 +791,7 @@
     });
 
     els.addSwatchBtn.addEventListener("click", addSwatch);
+    els.randomBtn.addEventListener("click", applyRandomPalette);
 
     els.thresholdRange.addEventListener("input", function () {
       setThreshold(els.thresholdRange.value);
